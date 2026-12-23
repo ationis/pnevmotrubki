@@ -1,0 +1,26 @@
+# КОМПАС-файлы (рабочие, тяжёлые, приватные)
+*.a3d
+*.spw
+*.m3d
+*.frw
+*.cdw
+*.cdt
+*.m3t
+*.a3t
+
+# сборка exe
+dist/
+build/
+*.spec
+*.exe
+
+# журналы и служебное
+*.log
+tube_diam.txt
+_archive/
+__pycache__/
+*.pyc
+
+# временные файлы КОМПАСа и Office
+~$*
+*.a3~
