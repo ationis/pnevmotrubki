@@ -17,6 +17,25 @@
 | `panel.bat` | запуск панели без консоли |
 | `app_entry.py` | точка входа для сборки в `.exe` (PyInstaller) |
 | `fix_sections.py` | переносит уже созданные объекты СП в раздел 30 |
+| `tube_lib.c/.rc/.def` | прикладная библиотека КОМПАСа: пункт «Пневмотрубки» в «Приложениях» |
+| `build_dll.bat` | сборка `tube_lib.dll` (zig cc из pip-пакета `ziglang`) |
+| `build_exe.bat` | пересборка `Пневмотрубки.exe` |
+| `install.ps1` | установка на новом ПК: пакеты, сборка, регистрация в КОМПАСе |
+
+## Установка на другом ПК
+
+Нужны: КОМПАС-3D v23, Python 3.13 x64 (в PATH), git.
+
+```bat
+git clone https://github.com/ationis/pnevmotrubki C:\Users\<user>\pnevmotrubki
+cd C:\Users\<user>\pnevmotrubki
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
+
+Скрипт поставит `pywin32`, `ziglang`, `pyinstaller`, соберёт `tube_lib.dll` и
+`Пневмотрубки.exe`, пропишет библиотеку в `%APPDATA%\ASCON\KOMPAS-3D\23\KOMPAS.kit.config`
+(бэкап `.bak`) — останется перезапустить КОМПАС и открыть
+«Приложения → Пневмотрубки → Построить трубку».
 
 ## Запуск
 
