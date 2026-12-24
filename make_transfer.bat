@@ -10,4 +10,5 @@ copy /y "tube_lib.dll" "tube_lib\tube_lib.dll" >nul
 copy /y "install_simple.bat" "tube_lib\install_simple.bat" >nul
 copy /y "install_simple.ps1" "tube_lib\install_simple.ps1" >nul
 copy /y "INSTALL.md" "tube_lib\INSTALL.md" >nul
+copy /y "—’_….txt" "tube_lib\—’_….txt" >nul
 echo ƒ®β®Ά®: tube_lib (§ ―γαª ©β¥ install_simple.bat ­  ­®Ά®¬ )
