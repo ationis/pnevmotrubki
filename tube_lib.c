@@ -56,7 +56,8 @@ __declspec(dllexport) void WINAPI LIBRARYENTRY(UINT Comm) {
     logline("LIBRARYENTRY Comm=%u dir=%s", Comm, dir);
 
     char target[MAX_PATH];
-    if (Comm == 2) {
+    if (Comm == 1) {
+        /* «Построить трубку» — открыть панель, там диаметр/цвет и кнопка. */
         wsprintfA(target, "%s\\Пневмотрубки.exe", dir);
         if (GetFileAttributesA(target) == INVALID_FILE_ATTRIBUTES) {
             wsprintfA(target, "%s\\panel.bat", dir);
@@ -65,6 +66,7 @@ __declspec(dllexport) void WINAPI LIBRARYENTRY(UINT Comm) {
             ShellExecuteA(NULL, "open", target, NULL, dir, SW_SHOWNORMAL);
         }
     } else {
+        /* «Быстрая сборка» — --auto без интерфейса, с последними настройками. */
         STARTUPINFOA si = {0};
         PROCESS_INFORMATION pi = {0};
         char cmd[MAX_PATH * 2];
