@@ -30,6 +30,16 @@ if (-not (Test-Path (Join-Path $here 'build_tube.py'))) {
 if (-not (Get-Command pythonw.exe -ErrorAction SilentlyContinue)) {
     Write-Host 'Не найден Python (pythonw.exe): панель запускается через Python 3.13 x64 + pywin32.' -ForegroundColor Yellow
     Write-Host '  Установите Python 3.13 x64 и выполните: pip install pywin32' -ForegroundColor Yellow
+} else {
+    # проверяем pywin32: без него панель построит трубку не сможет
+    $py = Get-Command python.exe -ErrorAction SilentlyContinue
+    if ($py) {
+        & $py.Source -c "import win32com.client" 2>$null | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host 'В Python нет pywin32 — панель не сможет подключиться к КОМПАСу.' -ForegroundColor Yellow
+            Write-Host '  Выполните: python -m pip install pywin32' -ForegroundColor Yellow
+        }
+    }
 }
 
 New-Item -ItemType Directory -Force -Path $dst | Out-Null
@@ -43,12 +53,22 @@ if (-not (Test-Path $dllDst)) {
 Say 'Файлы скопированы (панель запускается прямо из этой папки, ничего не распаковывается)'
 
 # --- прописываем библиотеку в настройки КОМПАСа ---
-$cfg = Join-Path $env:APPDATA 'ASCON\KOMPAS-3D\23\KOMPAS.kit.config'
-if (-not (Test-Path $cfg)) {
-    Write-Host "Не найден $cfg" -ForegroundColor Yellow
+# Версия не зашита: берём самый новый профиль %APPDATA%\ASCON\KOMPAS-3D\<версия>\KOMPAS.kit.config
+$ascon = Join-Path $env:APPDATA 'ASCON\KOMPAS-3D'
+$cfg = $null
+if (Test-Path $ascon) {
+    $cfg = Get-ChildItem -LiteralPath $ascon -Directory -ErrorAction SilentlyContinue |
+        Sort-Object { $n = $_.Name -replace '\D', ''; if ($n) { [int]$n } else { 0 } } -Descending |
+        ForEach-Object { Join-Path $_.FullName 'KOMPAS.kit.config' } |
+        Where-Object { Test-Path -LiteralPath $_ } |
+        Select-Object -First 1
+}
+if (-not $cfg) {
+    Write-Host "Не найден KOMPAS.kit.config в $ascon" -ForegroundColor Yellow
     Write-Host "  Добавьте вручную: Приложения → Добавить приложения… → $dllDst"
     exit 0
 }
+Say "Настройки КОМПАСа: $cfg"
 
 Copy-Item $cfg "$cfg.bak" -Force
 $text = [IO.File]::ReadAllText($cfg, [Text.Encoding]::Unicode)
