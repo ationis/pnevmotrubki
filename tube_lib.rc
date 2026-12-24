@@ -1,0 +1,32 @@
+#pragma code_page(65001)
+
+#define LIB_ID        1000
+#define BAR_1         2001
+#define COMPACT_BAR1  2000
+#define END_OF_TABLE  0xffff
+
+STRINGTABLE
+{
+    LIB_ID        "Пневмотрубки"
+    BAR_1         "Пневмотрубки"
+    COMPACT_BAR1  "Пневмотрубки"
+}
+
+LIB_ID MENU
+{
+    MENUITEM "Построить трубку", 1
+    MENUITEM "Открыть панель", 2
+}
+
+COMPACT_BAR1 RCDATA
+{
+    BAR_1
+    END_OF_TABLE
+}
+
+BAR_1 RCDATA
+{
+    1
+    2
+    END_OF_TABLE
+}

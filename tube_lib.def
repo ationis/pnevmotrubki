@@ -1,0 +1,5 @@
+EXPORTS
+    LIBRARYID @1
+    LIBRARYENTRY @2
+    LIBRARYNAME @3
+    LibToolBarId @4

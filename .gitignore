@@ -24,3 +24,8 @@ __pycache__/
 # временные файлы КОМПАСа и Office
 ~$*
 *.a3~
+
+# build artifacts
+*.dll
+*.res
+
