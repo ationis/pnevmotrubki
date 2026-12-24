@@ -52,9 +52,9 @@ if (-not (Test-Path $cfg)) {
 
 Copy-Item $cfg "$cfg.bak" -Force
 $text = [IO.File]::ReadAllText($cfg, [Text.Encoding]::Unicode)
-# libType="lbt_dll" — tube_lib.dll это обычная библиотека (LIBRARYID/LIBRARYENTRY),
-# а не .rtw-обёртка ASCON: с lbt_rtw_ocx КОМПАС её не загружает.
-$entry = '			<Application libType="lbt_dll" path="' + $dllDst +
+# libType="lbt_rtw_ocx" — проверено на живом КОМПАСе v23: запись с lbt_dll он молча
+# игнорирует (библиотека не грузится), а с lbt_rtw_ocx tube_lib.dll попадает в модули процесса.
+$entry = '			<Application libType="lbt_rtw_ocx" path="' + $dllDst +
          '" id="tube_lib.dll" libName="Пневмотрубки" displayName="Пневмотрубки" autostart="true"/>'
 if ($text -match 'id="tube_lib\.dll"') {
     $text = [regex]::Replace($text, '<Application[^>]*id="tube_lib\.dll"[^>]*/>', { param($m) $entry })
