@@ -1,4 +1,4 @@
-﻿# Установка «Пневмотрубки» на любой ПК.
+# Установка «Пневмотрубки» на любой ПК.
 #   - копирует ВСЮ папку (panel.bat, pnevmotrubki_app.py, build_tube.py, tube_lib.dll) в %LOCALAPPDATA%\Pnevmotrubki
 #   - прописывает библиотеку в настройки КОМПАСа (с бэкапом .bak)
 # Пути не зависят от того, где лежит установочная папка: всё берётся от самого скрипта.
@@ -52,7 +52,9 @@ if (-not (Test-Path $cfg)) {
 
 Copy-Item $cfg "$cfg.bak" -Force
 $text = [IO.File]::ReadAllText($cfg, [Text.Encoding]::Unicode)
-$entry = '			<Application libType="lbt_rtw_ocx" path="' + $dllDst +
+# libType="lbt_dll" — tube_lib.dll это обычная библиотека (LIBRARYID/LIBRARYENTRY),
+# а не .rtw-обёртка ASCON: с lbt_rtw_ocx КОМПАС её не загружает.
+$entry = '			<Application libType="lbt_dll" path="' + $dllDst +
          '" id="tube_lib.dll" libName="Пневмотрубки" displayName="Пневмотрубки" autostart="true"/>'
 if ($text -match 'id="tube_lib\.dll"') {
     $text = [regex]::Replace($text, '<Application[^>]*id="tube_lib\.dll"[^>]*/>', { param($m) $entry })
