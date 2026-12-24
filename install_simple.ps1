@@ -1,5 +1,5 @@
 ﻿# Установка «Пневмотрубки» на любой ПК.
-#   - копирует ВСЮ папку (Пневмотрубки.exe, _internal, tube_lib.dll) в %LOCALAPPDATA%\Pnevmotrubki
+#   - копирует ВСЮ папку (panel.bat, pnevmotrubki_app.py, build_tube.py, tube_lib.dll) в %LOCALAPPDATA%\Pnevmotrubki
 #   - прописывает библиотеку в настройки КОМПАСа (с бэкапом .bak)
 # Пути не зависят от того, где лежит установочная папка: всё берётся от самого скрипта.
 # КОМПАС при установке должен быть закрыт.
@@ -19,9 +19,17 @@ if (-not (Test-Path (Join-Path $here 'tube_lib.dll'))) {
     Write-Host 'Рядом со скриптом нет tube_lib.dll' -ForegroundColor Red
     exit 1
 }
-if (-not (Test-Path (Join-Path $here 'Пневмотрубки.exe'))) {
-    Write-Host 'Рядом со скриптом нет Пневмотрубки.exe' -ForegroundColor Red
+if (-not (Test-Path (Join-Path $here 'pnevmotrubki_app.py'))) {
+    Write-Host 'Рядом со скриптом нет pnevmotrubki_app.py' -ForegroundColor Red
     exit 1
+}
+if (-not (Test-Path (Join-Path $here 'build_tube.py'))) {
+    Write-Host 'Рядом со скриптом нет build_tube.py' -ForegroundColor Red
+    exit 1
+}
+if (-not (Get-Command pythonw.exe -ErrorAction SilentlyContinue)) {
+    Write-Host 'Не найден Python (pythonw.exe): панель запускается через Python 3.13 x64 + pywin32.' -ForegroundColor Yellow
+    Write-Host '  Установите Python 3.13 x64 и выполните: pip install pywin32' -ForegroundColor Yellow
 }
 
 New-Item -ItemType Directory -Force -Path $dst | Out-Null

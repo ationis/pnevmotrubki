@@ -8,6 +8,20 @@
 деталь ассоциативна (перестраивается при переносе фитингов), ставится
 в раздел спецификации «Прочие изделия» (30) и получает цвет.
 
+## Как это работает
+
+```
+КОМПАС-3D v23
+    Приложения → Пневмотрубки → Построить трубку
+        └─ tube_lib.dll  (прикладная библиотека)
+              └─ pythonw.exe  pnevmotrubki_app.py   ← панель (tkinter)
+                    └─ python.exe  build_tube.py    ← построитель по COM
+```
+
+Упакованного `.exe` нет: упакованный процесс не видит запущенный КОМПАС по COM
+(«Операция недоступна»). Панель запускается обычным Python — поэтому на ПК нужен
+**Python 3.13 x64 + `pywin32`**.
+
 ## Файлы
 
 | Файл | Что делает |
@@ -15,37 +29,47 @@
 | `build_tube.py` | движок: клики по двум точкам, `--auto`, `--diam`, `--color`, `--nosave`, `--noassoc`, `--pause`, `--logfile` |
 | `pnevmotrubki_app.py` | окно «Пневмотрубки» (tkinter): диаметр, палитра цветов, подсказка, журнал, кнопка «Построить трубку» |
 | `panel.bat` | запуск панели без консоли |
-| `app_entry.py` | точка входа для сборки в `.exe` (PyInstaller) |
 | `fix_sections.py` | переносит уже созданные объекты СП в раздел 30 |
-| `tube_lib.c/.rc/.def` | прикладная библиотека КОМПАСа: пункт «Пневмотрубки» в «Приложениях» |
+| `tube_lib.c` / `.rc` / `.def` | прикладная библиотека КОМПАСа: пункт «Пневмотрубки» в «Приложениях» |
 | `build_dll.bat` | сборка `tube_lib.dll` (zig cc из pip-пакета `ziglang`) |
-| `build_exe.bat` | пересборка `Пневмотрубки.exe` |
-| `install.ps1` | установка на новом ПК: пакеты, сборка, регистрация в КОМПАСе |
+| `install_simple.bat` / `install_simple.ps1` | установка на новом ПК: копирование в `%LOCALAPPDATA%\Pnevmotrubki` + запись DLL в `KOMPAS.kit.config` |
+| `INSTALL.md` | подробная инструкция по установке |
+| `ПРОЧТИ_МЕНЯ.txt` | короткая памятка «поставь и запусти» |
+| `STATUS.md` | состояние работ, что сделано и что осталось |
+| `промт_следующая_сессия.md` | полный рецепт API КОМПАСа и накопленные грабли |
 
 ## Установка на другом ПК
 
-**Быстро (Python не нужен):** нужен только КОМПАС-3D v23.
-Берём **один файл** `tube_lib.dll` (12,4 МБ — панель лежит внутри него) и рядом
-`install_simple.bat` + `install_simple.ps1`, запускаем `install_simple.bat`:
-он скопирует DLL в `%LOCALAPPDATA%\Pnevmotrubki` и пропишет её в КОМПАС
-(бэкап `KOMPAS.kit.config.bak`). Дальше — перезапуск КОМПАСа:
-«Приложения → Пневмотрубки → Построить трубку»; панель распакуется сама при первом клике.
+1. Закрыть КОМПАС.
+2. Нужны **Python 3.13 x64** и `pywin32`:
+   ```bat
+   python --version                    :: 3.13.x
+   python -c "import win32com.client"  :: без ошибок
+   python -m pip install pywin32
+   ```
+3. Взять папку с файлами проекта (`panel.bat`, `pnevmotrubki_app.py`, `build_tube.py`,
+   `tube_lib.dll`, `install_simple.*`) и запустить `install_simple.bat` — он скопирует
+   всё в `%LOCALAPPDATA%\Pnevmotrubki` и пропишет библиотеку в настройки КОМПАСа
+   (бэкап `KOMPAS.kit.config.bak`).
+4. Запустить КОМПАС: **Приложения → Пневмотрубки → Построить трубку**.
 
 Вместо скрипта можно один раз добавить DLL вручную:
-«Приложения → Добавить приложения…» → `tube_lib.dll`.
+«Приложения → Добавить приложения…» → `tube_lib.dll`. Панель и скрипты должны лежать рядом с DLL.
 
-**Сборка из исходников** (нужны Python 3.13 x64, `pywin32`, `ziglang`, `pyinstaller`):
+`tube_lib.dll` в репозиторий не входит (это артефакт сборки, `*.dll` в `.gitignore`):
+собирается из исходников, см. ниже.
+
+## Сборка из исходников
+
+Нужны Python 3.13 x64, `pywin32`, `ziglang` (`python -m pip install pywin32 ziglang`).
 
 ```bat
-git clone https://github.com/ationis/pnevmotrubki C:\Users\<user>\pnevmotrubki
-cd C:\Users\<user>\pnevmotrubki
-powershell -ExecutionPolicy Bypass -File install.ps1
+git clone https://github.com/ationis/pnevmotrubki D:\pnevmotrubki
+cd /d D:\pnevmotrubki
+build_dll.bat      :: -> tube_lib.dll (zig cc), затем install_simple.bat
 ```
 
-`install.ps1` соберёт `Пневмотрубки.exe` и `tube_lib.dll` (панель внутри DLL)
-и зарегистрирует библиотеку. Вручную: `build_exe.bat` → `build_dll.bat`.
-
-## Запуск
+## Запуск без панели
 
 ```bat
 python build_tube.py            :: клики по двум точкам
@@ -54,19 +78,10 @@ python build_tube.py --diam 6 --color 1E6FD9
 panel.bat                       :: окно панели
 ```
 
-Сборка exe (одним файлом, без консоли):
-
-```bat
-python -m PyInstaller --noconfirm --clean --onefile --noconsole ^
-  --name "Пневмотрубки" --runtime-tmpdir "%LOCALAPPDATA%\Pnevmotrubki" ^
-  --add-data "build_tube.py;." --hidden-import win32com.client ^
-  --hidden-import pythoncom app_entry.py
-```
-
 ## Требования
 
 - Windows x64, КОМПАС-3D v23 (`Kompas.Application.7`);
-- Python 3.13 + `pywin32` (для запуска из исходников);
+- Python 3.13 + `pywin32`;
 - только `win32com.client.Dispatch`/`GetActiveObject`, `gencache.EnsureDispatch` запрещён.
 
 ## Грабли (проверено на практике)
@@ -80,4 +95,6 @@ python -m PyInstaller --noconfirm --clean --onefile --noconsole ^
   перестраивается при сдвиге подсборки. Старое поведение — флаг `--noassoc`.
 - **Песочница/песочные COM-проблемы**: если живой КОМПАС не отвечает на COM, `Dispatch`
   поднимает невидимый экземпляр — скрипт его гасит и просит перезапустить КОМПАС.
+- **Сборка в `.exe` (PyInstaller) не работает**: упакованный процесс не видит живой КОМПАС
+  (`MK_E_UNAVAILABLE`). Не возвращаться к этой схеме.
 - **Яндекс.Диск** может откатывать файлы к облачной версии — перед правками останавливать клиент.
