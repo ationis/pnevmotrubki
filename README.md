@@ -24,7 +24,17 @@
 
 ## Установка на другом ПК
 
-Нужны: КОМПАС-3D v23, Python 3.13 x64 (в PATH), git.
+**Быстро (Python не нужен):** нужен только КОМПАС-3D v23.
+Берём **один файл** `tube_lib.dll` (12,4 МБ — панель лежит внутри него) и рядом
+`install_simple.bat` + `install_simple.ps1`, запускаем `install_simple.bat`:
+он скопирует DLL в `%LOCALAPPDATA%\Pnevmotrubki` и пропишет её в КОМПАС
+(бэкап `KOMPAS.kit.config.bak`). Дальше — перезапуск КОМПАСа:
+«Приложения → Пневмотрубки → Построить трубку»; панель распакуется сама при первом клике.
+
+Вместо скрипта можно один раз добавить DLL вручную:
+«Приложения → Добавить приложения…» → `tube_lib.dll`.
+
+**Сборка из исходников** (нужны Python 3.13 x64, `pywin32`, `ziglang`, `pyinstaller`):
 
 ```bat
 git clone https://github.com/ationis/pnevmotrubki C:\Users\<user>\pnevmotrubki
@@ -32,10 +42,8 @@ cd C:\Users\<user>\pnevmotrubki
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
-Скрипт поставит `pywin32`, `ziglang`, `pyinstaller`, соберёт `tube_lib.dll` и
-`Пневмотрубки.exe`, пропишет библиотеку в `%APPDATA%\ASCON\KOMPAS-3D\23\KOMPAS.kit.config`
-(бэкап `.bak`) — останется перезапустить КОМПАС и открыть
-«Приложения → Пневмотрубки → Построить трубку».
+`install.ps1` соберёт `Пневмотрубки.exe` и `tube_lib.dll` (панель внутри DLL)
+и зарегистрирует библиотеку. Вручную: `build_exe.bat` → `build_dll.bat`.
 
 ## Запуск
 
