@@ -14,8 +14,7 @@ STRINGTABLE
 
 LIB_ID MENU
 {
-    MENUITEM "Построить трубку (панель)", 1
-    MENUITEM "Быстрая сборка (--auto)", 2
+    MENUITEM "Построить трубку", 1
 }
 
 COMPACT_BAR1 RCDATA
