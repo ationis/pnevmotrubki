@@ -57,6 +57,12 @@ SWP_NOMOVE = 0x0002
 SWP_NOACTIVATE = 0x0010
 SW_RESTORE = 9
 
+# Ширина как у панели «Дерево построения» КОМПАСа, старт — нижний левый угол
+PANEL_W = 300
+PANEL_H = 340
+PANEL_MARGIN = 8
+PANEL_BOTTOM = 80
+
 
 def _log(text):
     try:
@@ -105,9 +111,7 @@ class App(tk.Tk):
         self.title("Пневмотрубки")
         self.configure(bg=BG)
         self.resizable(False, False)
-        self.geometry("420x330+%d+%d" % (
-            (self.winfo_screenwidth() - 420) // 2,
-            (self.winfo_screenheight() - 330) // 3))
+        self._place_bottom_left()
         self.protocol("WM_DELETE_WINDOW", self.on_close)
         try:
             self.iconbitmap(default="")
@@ -123,6 +127,14 @@ class App(tk.Tk):
         self.after(800, self._keep_on_top)
         self._stop_flag = threading.Event()
         self.after(250, self._start_hold)
+
+    def _place_bottom_left(self):
+        """По умолчанию — в нижнем левом углу, шириной с дерево построения."""
+        sw = self.winfo_screenwidth()
+        sh = self.winfo_screenheight()
+        x = PANEL_MARGIN
+        y = max(PANEL_MARGIN, sh - PANEL_H - PANEL_BOTTOM)
+        self.geometry("%dx%d+%d+%d" % (PANEL_W, PANEL_H, x, y))
 
     def _start_hold(self):
         try:
@@ -160,7 +172,7 @@ class App(tk.Tk):
         close.bind("<Button-1>", lambda e: self.on_close())
 
         body = tk.Frame(self, bg=BG)
-        body.pack(fill="both", expand=True, padx=16, pady=(12, 10))
+        body.pack(fill="both", expand=True, padx=12, pady=(12, 10))
         body.columnconfigure(1, weight=1)
 
         # диаметр
@@ -182,11 +194,11 @@ class App(tk.Tk):
         self._color = COLORS[0][1]
         self._swatches = []
         for idx, (name, code) in enumerate(COLORS):
-            sq = tk.Frame(color_cell, width=24, height=24,
+            sq = tk.Frame(color_cell, width=22, height=22,
                           bg="#" + code if code else "#FFFFFF",
                           highlightthickness=2,
                           highlightbackground=BORDER, cursor="hand2")
-            sq.pack(side="left", padx=(0, 4))
+            sq.pack(side="left", padx=(0, 3))
             sq.pack_propagate(False)
             sq.bind("<Button-1>", lambda e, i=idx: self._pick(i))
             self._swatches.append(sq)
@@ -198,11 +210,11 @@ class App(tk.Tk):
         # подсказка и статус
         self.hint = tk.Label(body, text="Укажите первую присоединительную точку",
                              font=FONT, bg=BG, fg=ACCENT, anchor="w",
-                             justify="left", wraplength=380)
+                             justify="left", wraplength=260)
         self.hint.grid(row=2, column=0, columnspan=2, sticky="w", pady=(12, 2))
 
         self.status = tk.Label(body, text="", font=FONT, bg=BG, fg=SUB,
-                               anchor="w", justify="left", wraplength=380)
+                               anchor="w", justify="left", wraplength=260)
         self.status.grid(row=3, column=0, columnspan=2, sticky="w")
 
         # кнопка
