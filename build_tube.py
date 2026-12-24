@@ -59,7 +59,17 @@ PAUSE = "--pause" in sys.argv
 DIA_ARG = arg_value("--diam")
 COLOR_ARG = arg_value("--color")     # RRGGBB; не задан — цвет не трогаем
 POLL = 0.1
+START = time.time()      # для замеров: p() печатает время от старта
 LOGFILE_ARG = arg_value("--logfile")     # дублировать вывод в файл (для .exe)
+
+# У windowed-.exe нет своей консоли: ошибки (в т.ч. SystemExit с текстом)
+# писались в никуда. Направляем stderr в тот же файл, что читает панель.
+if LOGFILE_ARG:
+    try:
+        sys.stderr = open(LOGFILE_ARG, "a", encoding="utf-8", buffering=1)
+    except Exception:
+        pass
+
 HERE = os.environ.get("TUBE_HOME") or os.path.dirname(os.path.abspath(__file__))
 DIAM_FILE = os.path.join(HERE, "tube_diam.txt")
 
@@ -69,7 +79,7 @@ NEW_BODY = 1             # OperationResult: 1 = новое тело
 
 
 def p(*a):
-    text = " ".join(str(x) for x in a)
+    text = "[%5.2f] %s" % (time.time() - START, " ".join(str(x) for x in a))
     try:
         if sys.stdout is not None:
             print(text, flush=True)
@@ -81,6 +91,11 @@ def p(*a):
                 f.write(text + "\n")
         except Exception:
             pass
+    try:
+        with open(LOG_FILE, "a", encoding="utf-8") as f:
+            f.write("%s %s\n" % (time.strftime("%H:%M:%S"), text))
+    except Exception:
+        pass
 
 
 LOG_FILE = os.path.join(HERE, "tube_build.log")
@@ -672,12 +687,24 @@ def connect_app():
     экземпляр: он висит в памяти, держит файлы и мешает закрыть КОМПАС. Такой
     экземпляр гасим и честно сообщаем об ошибке.
     """
+    # В .exe (frozen) COM-квартира иногда не инициализируется сама —
+    # без этого GetActiveObject падает и Dispatch поднимает пустой КОМПАС.
+    try:
+        pythoncom.CoInitialize()
+    except Exception:
+        pass
+
     app = None
     fresh = False
-    try:
-        app = wc.GetActiveObject("Kompas.Application.7")
-    except Exception:
-        app = None
+    err1 = None
+    for attempt in (0, 1, 2):
+        try:
+            app = wc.GetActiveObject("Kompas.Application.7")
+            break
+        except Exception as e:
+            app = None
+            err1 = repr(e)
+            time.sleep(0.7)
     if app is None:
         app = wc.Dispatch("Kompas.Application.7")
         fresh = True
@@ -693,11 +720,17 @@ def connect_app():
         raise SystemExit(
             "КОМПАС не отвечает на COM (запустился пустой невидимый экземпляр).\n"
             "Закройте окно КОМПАСа (если не закрывается - снимите процесс "
-            "KOMPAS в диспетчере задач) и запустите заново.")
+            "KOMPAS в диспетчере задач) и запустите заново.\n"
+            "Детали: %s" % err1)
     return app
 
 
 app = connect_app()
+
+if "--ping" in sys.argv:
+    p("OK: связь с КОМПАСом есть, документов: %d" % app.Documents.Count)
+    sys.exit(0)
+
 doc = cast(app.ActiveDocument, "IKompasDocument3D")
 if doc is None:
     # окно могло потерять фокус: берём последний открытый 3D-документ
@@ -883,6 +916,19 @@ part = top7.Parts.SaveAsDetail(objects, param)
 q = cast(part, "IPart7")
 p("создана деталь: %r IsLocal=%r" % (q.Name, q.IsLocal))
 p("  раздел спецификации: %s" % set_spc_section(q))
+left, why = drop_detail_mates(app, part, q)
+p("  сопряжения в детали: %s" % why)
+if left:
+    p("  ВНИМАНИЕ: в детали осталось сопряжений: %d" % left)
+# То, что не передавалось в деталь, остаётся в сборке мусором - убираем.
+# Удаляем ДО покраски и перестроения: иначе сборка перестраивается дважды.
+try:
+    rest = [sp, plane, arc] if nested else [sk]
+    doc1.Delete(VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_DISPATCH, rest))
+    p("  лишнее убрано из сборки: %d" % len(rest))
+except Exception as e:
+    p("  убрать лишнее не удалось: %s" % e)
+
 if COLOR_ARG:
     try:
         rgb = int(COLOR_ARG.lstrip("#"), 16)
@@ -893,16 +939,9 @@ if COLOR_ARG:
     try:
         doc.RebuildDocument()
         doc.Save()
+        p("  сборка перестроена и сохранена")
     except Exception as e:
         p("  сборка не перестроилась: %s" % e)
-
-# То, что не передавалось в деталь, остаётся в сборке мусором - убираем.
-try:
-    rest = [sp, plane, arc] if nested else [sk]
-    doc1.Delete(VARIANT(pythoncom.VT_ARRAY | pythoncom.VT_DISPATCH, rest))
-    p("  лишнее убрано из сборки: %d" % len(rest))
-except Exception as e:
-    p("  убрать лишнее не удалось: %s" % e)
 
 # Ничего внутри детали не чистим: с "без истории" туда попадает только
 # компонента в дереве сборки.

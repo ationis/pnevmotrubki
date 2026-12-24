@@ -1,14 +1,12 @@
-﻿<#
-Установка «Пневмотрубки» ОДНИМ файлом (tube_lib.dll, внутри уже лежит панель).
-  - копирует tube_lib.dll в %LOCALAPPDATA%\Pnevmotrubki
-  - прописывает библиотеку в настройки КОМПАСа (с бэкапом .bak)
-КОМПАС при установке должен быть закрыт.
-Запуск: install_simple.bat   или   powershell -ExecutionPolicy Bypass -File install_simple.ps1
-#>
+﻿# Установка «Пневмотрубки» на любой ПК.
+#   - копирует ВСЮ папку (Пневмотрубки.exe, _internal, tube_lib.dll) в %LOCALAPPDATA%\Pnevmotrubki
+#   - прописывает библиотеку в настройки КОМПАСа (с бэкапом .bak)
+# Пути не зависят от того, где лежит установочная папка: всё берётся от самого скрипта.
+# КОМПАС при установке должен быть закрыт.
+# Запуск: install_simple.bat   или   powershell -ExecutionPolicy Bypass -File install_simple.ps1
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $dst = Join-Path $env:LOCALAPPDATA 'Pnevmotrubki'
-$dllSrc = Join-Path $here 'tube_lib.dll'
 
 function Say($t) { Write-Host "== $t" -ForegroundColor Cyan }
 
@@ -17,15 +15,24 @@ if (Get-Process KOMPAS -ErrorAction SilentlyContinue) {
     Write-Host 'КОМПАС запущен — закройте его и запустите установку снова.' -ForegroundColor Red
     exit 1
 }
-if (-not (Test-Path $dllSrc)) {
-    Write-Host "Рядом со скриптом нет tube_lib.dll" -ForegroundColor Red
+if (-not (Test-Path (Join-Path $here 'tube_lib.dll'))) {
+    Write-Host 'Рядом со скриптом нет tube_lib.dll' -ForegroundColor Red
+    exit 1
+}
+if (-not (Test-Path (Join-Path $here 'Пневмотрубки.exe'))) {
+    Write-Host 'Рядом со скриптом нет Пневмотрубки.exe' -ForegroundColor Red
     exit 1
 }
 
 New-Item -ItemType Directory -Force -Path $dst | Out-Null
+Say 'Копирование файлов панели'
+Copy-Item (Join-Path $here '*') $dst -Recurse -Force
 $dllDst = Join-Path $dst 'tube_lib.dll'
-Copy-Item $dllSrc $dllDst -Force
-Say 'Библиотека скопирована (панель внутри неё, распакуется при первом запуске)'
+if (-not (Test-Path $dllDst)) {
+    Write-Host "Не удалось скопировать $dllDst" -ForegroundColor Red
+    exit 1
+}
+Say 'Файлы скопированы (панель запускается прямо из этой папки, ничего не распаковывается)'
 
 # --- прописываем библиотеку в настройки КОМПАСа ---
 $cfg = Join-Path $env:APPDATA 'ASCON\KOMPAS-3D\23\KOMPAS.kit.config'

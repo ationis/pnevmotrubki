@@ -29,6 +29,3 @@ BAR_1 RCDATA
     2
     END_OF_TABLE
 }
-
-/* Панель целиком лежит внутри DLL: при клике распаковывается в %LOCALAPPDATA% */
-3000 RCDATA "Пневмотрубки.exe"
